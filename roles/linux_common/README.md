@@ -232,6 +232,13 @@ CrowdSec's memory grows with your logs and the community blocklist. On a 1 GB se
 systemctl show crowdsec -p MemoryHigh -p MemoryMax -p MemoryCurrent
 ```
 
+### Run only the CrowdSec tasks
+Every CrowdSec task is tagged `crowdsec`, in both `linux_common` and `docker`. To roll out a CrowdSec change without package updates, reboots, or Docker changes, run your playbook with `--tags crowdsec`:
+
+```bash
+ansible-playbook serversideup.spin.provision --tags crowdsec
+```
+
 ### If CrowdSec locks you out
 Adding an IP to `crowdsec_allowlist` lifts any ban it already has. If you can still reach the server from somewhere else, such as CI or another network, add your IP to the allowlist and run `spin provision` from there.
 

@@ -36,5 +36,9 @@
   when: auditd_enabled | bool
 
 - name: Configure CrowdSec.
-  ansible.builtin.include_tasks: crowdsec.yml
+  ansible.builtin.include_tasks:
+    file: crowdsec.yml
+    apply:
+      tags: crowdsec
   when: crowdsec_enabled | bool
+  tags: crowdsec

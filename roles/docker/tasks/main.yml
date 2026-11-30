@@ -18,7 +18,10 @@
   ansible.builtin.include_role:
     name: serversideup.spin.linux_common
     tasks_from: crowdsec-docker.yml
+    apply:
+      tags: crowdsec
   when: crowdsec_enabled | default(false) | bool
+  tags: crowdsec
 
 - name: Initialize Docker Swarm.
   community.docker.docker_swarm:
