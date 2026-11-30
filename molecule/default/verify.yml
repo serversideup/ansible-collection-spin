@@ -366,6 +366,20 @@
           - crowdsec_services.results[2].stdout != 'active'
         fail_msg: "CrowdSec or its bouncer isn't running, or fail2ban is still running"
 
+    - name: Read CrowdSec's service settings.
+      ansible.builtin.systemd_service:
+        name: crowdsec
+      register: crowdsec_unit
+
+    - name: Assert CrowdSec has memory limits.
+      ansible.builtin.assert:
+        that:
+          - crowdsec_unit.status.MemoryHigh != 'infinity'
+          - crowdsec_unit.status.MemoryMax != 'infinity'
+        fail_msg: >-
+          CrowdSec has no memory limit (MemoryHigh={{ crowdsec_unit.status.MemoryHigh }},
+          MemoryMax={{ crowdsec_unit.status.MemoryMax }})
+
     - name: Read the MOTD services script.
       ansible.builtin.slurp:
         src: /etc/update-motd.d/40-services

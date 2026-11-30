@@ -157,6 +157,11 @@ crowdsec_allowlist: []
 ## matches Compose (traefik) and Swarm (mystack_traefik.1.abc123) names.
 crowdsec_traefik_containers:
   - ".*traefik.*"
+## systemd memory limits, as a share of the server's RAM. Above MemoryHigh the kernel reclaims
+## CrowdSec's memory and slows it down. MemoryMax is the hard ceiling, so on a small server
+## CrowdSec is restarted instead of pushing your apps into swap.
+crowdsec_memory_high: "25%"
+crowdsec_memory_max: "40%"
 
 ###########################################
 # Fun Terminal Customizations
