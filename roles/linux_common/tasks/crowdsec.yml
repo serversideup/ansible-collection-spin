@@ -135,6 +135,31 @@
          | map(attribute='name') | select('search', '/ssh-') | list }}
   register: crowdsec_simulation
 
+- name: Ensure the CrowdSec service override directory exists.
+  ansible.builtin.file:
+    path: /etc/systemd/system/crowdsec.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Limit CrowdSec's memory.
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/crowdsec.service.d/memory.conf
+    content: |
+      [Service]
+      MemoryHigh={{ crowdsec_memory_high }}
+      MemoryMax={{ crowdsec_memory_max }}
+    owner: root
+    group: root
+    mode: "0644"
+  register: crowdsec_memory_limit
+
+- name: Reload systemd so it applies CrowdSec's memory limits.
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: crowdsec_memory_limit is changed
+
 # Not a handler: handlers wait for the end of the play and are dropped if a later task fails,
 # which leaves CrowdSec running on its old configuration. The allowlist also needs it running.
 - name: Ensure CrowdSec is running with its latest configuration.
@@ -145,7 +170,7 @@
     crowdsec_config_changed: >-
       {{ [crowdsec_capi_registered, crowdsec_capi_unregistered,
           crowdsec_sshd_source_added, crowdsec_sshd_source_removed,
-          crowdsec_parser_allowlist_removed, crowdsec_simulation]
+          crowdsec_parser_allowlist_removed, crowdsec_simulation, crowdsec_memory_limit]
          | select('changed') | list | length > 0 }}
 
 - name: Configure the CrowdSec allowlist.

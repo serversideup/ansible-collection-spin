@@ -122,6 +122,11 @@ crowdsec_allowlist: []
 ## matches Compose (traefik) and Swarm (mystack_traefik.1.abc123) names.
 crowdsec_traefik_containers:
   - ".*traefik.*"
+## systemd memory limits, as a share of the server's RAM. Above MemoryHigh the kernel reclaims
+## CrowdSec's memory and slows it down. MemoryMax is the hard ceiling, so on a small server
+## CrowdSec is restarted instead of pushing your apps into swap.
+crowdsec_memory_high: "25%"
+crowdsec_memory_max: "40%"
 
 ###########################################
 # Fun Terminal Customizations
@@ -219,6 +224,13 @@ When the alerts look right, set `crowdsec_http_simulation: false` and run `spin 
 With `crowdsec_share_signals: true`, your server sends CrowdSec the IPs it blocks, which detection fired, and when. In return, it downloads CrowdSec's community blocklist of IPs that other servers reported. It's off by default for privacy reasons, such as GDPR.
 
 The allowlist covers the community blocklist too. An allowlisted IP stays reachable even if another server reports it.
+
+### Memory limits on small servers
+CrowdSec's memory grows with your logs and the community blocklist. On a 1 GB server that can push your apps into swap, or get CrowdSec killed by the kernel's out-of-memory killer, which picks whatever process it likes. Spin caps CrowdSec at `crowdsec_memory_high` (25% of RAM), where the kernel starts reclaiming its memory, and `crowdsec_memory_max` (40%), where systemd restarts it. Use any value systemd accepts, such as `300M`. Check the limits with:
+
+```bash
+systemctl show crowdsec -p MemoryHigh -p MemoryMax -p MemoryCurrent
+```
 
 ### If CrowdSec locks you out
 Adding an IP to `crowdsec_allowlist` lifts any ban it already has. If you can still reach the server from somewhere else, such as CI or another network, add your IP to the allowlist and run `spin provision` from there.
