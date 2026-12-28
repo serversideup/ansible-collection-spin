@@ -87,8 +87,25 @@ To update a pin:
 The ranges in `galaxy.yml` only apply to people who install from Ansible Galaxy. They prevent an unexpected major upgrade. They do not verify the downloaded code.
 
 ## Cutting a release
-The git tag is the single source of truth for the version. Draft a new release on GitHub, create a tag like `v3.0.1` against `main`, and publish it. CI parses the version from the tag, stamps it into `galaxy.yml`, and starts the release once lint, the bundle check, and all Molecule suites pass.
+The git tag is the single source of truth for the version. Releases are immutable, so their files can't change after publishing. Push the tag first and publish the GitHub release last:
 
-CI attaches three files to the GitHub release: the collection, a bundle that adds its pinned dependencies, and `SHA256SUMS`. Publishing to Ansible Galaxy is the last step. The GitHub release still works if Galaxy is down.
+1. Push a tag from an up-to-date `main`:
+
+    ```bash
+    git tag v3.0.1
+    git push origin v3.0.1
+    ```
+
+2. Wait for CI. Once lint, the bundle check, and all Molecule suites pass, it creates a draft release with three files: the collection, a bundle that adds its pinned dependencies, and `SHA256SUMS`. It then publishes the collection to Ansible Galaxy.
+3. Open the draft on the [releases page](https://github.com/serversideup/ansible-collection-spin/releases), check that all three files are attached, edit the notes, and publish it.
+
+Don't publish a release from the GitHub UI before CI has attached the files. CI will stop, and that version can't be fixed.
+
+If only the Galaxy step fails, you can still publish the GitHub release. Don't rerun the job, because that builds new files. When Galaxy is back, publish the file from the GitHub release:
+
+```bash
+gh release download v3.0.1 --repo serversideup/ansible-collection-spin --pattern 'serversideup-spin-3.0.1.tar.gz'
+ansible-galaxy collection publish serversideup-spin-3.0.1.tar.gz --token "$GALAXY_API_KEY"
+```
 
 The `version` field in `galaxy.yml` is a `0.0.0` placeholder. Do not edit it by hand.
