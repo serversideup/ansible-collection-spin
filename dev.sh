@@ -103,10 +103,11 @@ if [[ "$use_docker" == true ]]; then
   COLLECTIONS_PATH=$(mktemp -d)
   trap "rm -rf $COLLECTIONS_PATH" EXIT
 
-  # Install the collection AND its dependencies to the temporary directory
-  # --force-with-deps ensures dependencies are installed even if they exist elsewhere
+  # --force installs into the temporary directory even if a collection exists elsewhere
+  ansible-galaxy collection install -r "${SCRIPT_DIR}/requirements.yml" \
+    -p "$COLLECTIONS_PATH" --force --no-deps
   ansible-galaxy collection install "${SCRIPT_DIR}/serversideup-spin-${version}.tar.gz" \
-    -p "$COLLECTIONS_PATH" --force --force-with-deps
+    -p "$COLLECTIONS_PATH" --force --no-deps
 
   # Build Docker arguments
   docker_args=(
@@ -166,7 +167,8 @@ if [[ "$use_docker" == true ]]; then
       "${extra_arguments[@]}"
 else
   # Local Ansible mode - original behavior
-  ansible-galaxy collection install "${SCRIPT_DIR}/serversideup-spin-${version}.tar.gz" --force
+  ansible-galaxy collection install -r "${SCRIPT_DIR}/requirements.yml" --no-deps
+  ansible-galaxy collection install "${SCRIPT_DIR}/serversideup-spin-${version}.tar.gz" --force --no-deps
 
   # Set debug mode for local Ansible
   if [[ "$debug_mode" == true ]]; then

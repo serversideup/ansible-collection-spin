@@ -7,21 +7,24 @@ on:
                 description: 'Semantic version to publish, without a leading "v".'
                 required: true
                 type: string
+        secrets:
+            GALAXY_API_KEY:
+                required: true
 
 jobs:
   release:
       runs-on: ubuntu-22.04
       steps:
         - name: Check out the codebase.
-          uses: actions/checkout@v7
+          uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
         - name: Set up Python 3.
-          uses: actions/setup-python@v6
+          uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
           with:
             python-version: '3.14'
 
         - name: Install Ansible.
-          run: pip3 install ansible-core
+          run: pip3 install "$(grep '^ansible-core' requirements.txt)"
 
         - name: Stamp the release version into galaxy.yml.
           env:
@@ -30,10 +33,31 @@ jobs:
             sed -i -E "s|^version:.*|version: ${VERSION}|" galaxy.yml
             grep '^version:' galaxy.yml
 
-        - name: Build Collection
-          run: ansible-galaxy collection build
+        - name: Build the collection and bundle.
+          run: .github/scripts/build-bundle.sh "$RUNNER_TEMP/bundle"
 
+        - name: Attest the release artifacts.
+          uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+          with:
+            subject-path: ${{ runner.temp }}/bundle/*.tar.gz
+
+        - name: Upload the artifacts to the GitHub release.
+          env:
+            GH_TOKEN: ${{ github.token }}
+            TAG: ${{ github.ref_name }}
+          run: |
+            if ! gh release view "$TAG" > /dev/null 2>&1; then
+                prerelease_flag=()
+                if [[ "$TAG" == *-* ]]; then
+                    prerelease_flag=(--prerelease)
+                fi
+                gh release create "$TAG" --verify-tag --generate-notes "${prerelease_flag[@]}"
+            fi
+            gh release upload "$TAG" "$RUNNER_TEMP"/bundle/*.tar.gz "$RUNNER_TEMP/bundle/SHA256SUMS" --clobber
+
+        # Published last so a Galaxy outage cannot block the GitHub release.
         - name: Publish Collection to Ansible Galaxy
           env:
             VERSION: ${{ inputs.version }}
-          run: ansible-galaxy collection publish "./serversideup-spin-${VERSION}.tar.gz" --api-key ${{ secrets.GALAXY_API_KEY }}
+            GALAXY_API_KEY: ${{ secrets.GALAXY_API_KEY }}
+          run: ansible-galaxy collection publish "$RUNNER_TEMP/bundle/serversideup-spin-${VERSION}.tar.gz" --api-key "$GALAXY_API_KEY"

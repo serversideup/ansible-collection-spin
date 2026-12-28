@@ -26,10 +26,11 @@ If you want to make the virtual environment available to all users, you can acti
 source ~/.py/bin/activate
 ```
 
-Use the `pip3` command to install Ansible and Molecule:
+Use the `pip3` command to install Ansible and Molecule, then install the pinned collections:
 
 ```bash
 pip3 install -r requirements.txt
+ansible-galaxy collection install -r requirements.yml --no-deps
 ```
 
 ## Running tests
@@ -66,7 +67,28 @@ Instead of committing to a branch and testing on another machine, it might be ea
 bash dev.sh
 ```
 
+## Updating pinned dependencies
+`requirements.yml` pins every collection to a full Git commit SHA. A version number or tag can be pointed at different code later. A commit SHA always means the same code. These pins are what CI tests and what ships in the release bundle.
+
+To update a pin:
+
+1. Find the commit for the new release tag:
+
+    ```bash
+    gh api repos/ansible-collections/community.general/commits/14.0.1 --jq .sha
+    ```
+
+2. Review what changed on GitHub by comparing the current SHA with the new one: `https://github.com/ansible-collections/community.general/compare/OLD_SHA...NEW_SHA`.
+3. Change the SHA and the version comment next to it in `requirements.yml` together.
+4. Check the new version's `galaxy.yml` for dependencies. We install with `--no-deps`, so any new dependency needs its own pin.
+5. If the major version changed, update the matching range in `galaxy.yml`.
+6. Run `molecule test`.
+
+The ranges in `galaxy.yml` only apply to people who install from Ansible Galaxy. They prevent an unexpected major upgrade. They do not verify the downloaded code.
+
 ## Cutting a release
-The git tag is the single source of truth for the version. Draft a new release on GitHub, create a tag like `v3.0.1` against `main`, and publish it. CI parses the version from the tag, stamps it into `galaxy.yml`, and publishes to Ansible Galaxy once lint and all Molecule suites pass.
+The git tag is the single source of truth for the version. Draft a new release on GitHub, create a tag like `v3.0.1` against `main`, and publish it. CI parses the version from the tag, stamps it into `galaxy.yml`, and starts the release once lint, the bundle check, and all Molecule suites pass.
+
+CI attaches three files to the GitHub release: the collection, a bundle that adds its pinned dependencies, and `SHA256SUMS`. Publishing to Ansible Galaxy is the last step. The GitHub release still works if Galaxy is down.
 
 The `version` field in `galaxy.yml` is a `0.0.0` placeholder. Do not edit it by hand.

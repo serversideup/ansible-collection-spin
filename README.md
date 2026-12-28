@@ -14,6 +14,25 @@ The Spin Ansible Collection is the secret magic that powers the [`spin provision
 ## Installation & Usage
 To use this collection, it is recommended to install `spin` via the [official installation instructions](https://serversideup.net/open-source/spin/docs/). Once installed, you can use the `spin provision` command to provision your servers. This command will automatically install the collection for you.
 
+### Install a verified release without Ansible Galaxy
+Releases after v3.8.1 include a bundle with this collection and every collection it depends on. The dependencies are built from pinned Git commits. Ansible Galaxy is not involved.
+
+Download the bundle from the [releases page](https://github.com/serversideup/ansible-collection-spin/releases), then use the [GitHub CLI](https://cli.github.com/) to confirm it was built by this repository:
+
+```bash
+VERSION=x.y.z # The release you downloaded, without the leading "v"
+gh attestation verify "serversideup-spin-${VERSION}-bundle.tar.gz" --repo serversideup/ansible-collection-spin
+```
+
+If the check passes, extract the bundle and install it:
+
+```bash
+tar -xzf "serversideup-spin-${VERSION}-bundle.tar.gz"
+ansible-galaxy collection install "serversideup-spin-${VERSION}-bundle"/*.tar.gz --offline
+```
+
+`spin provision` does not use the bundle yet. It still installs this collection from Ansible Galaxy.
+
 ## Requirements
 In the early phases of this project, we will be supporting **Ubuntu 22.04**, **Ubuntu 24.04**, **Ubuntu 26.04**, and **Debian 13** only. We do intend to support other operating systems as we continue to develop this project.
 

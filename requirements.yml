@@ -1,0 +1,32 @@
+---
+# Pinned to full commit SHAs so a compromised registry or a moved tag cannot change what we install.
+# See "Updating pinned dependencies" in CONTRIBUTING.md before changing a pin.
+collections:
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c # 2.2.2
+
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: bfe334c57c3962b6660bfdad1b589cc04223e58a # 14.0.1
+
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: 0d98c821a838b721716fb5de47096df11a92534c # 5.4.1
+
+  # Required by community.docker. Everything is installed with --no-deps, so it has to be listed.
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 5f70dd8678885157cb186e8b64382a30cab3e12f # 1.1.5
+
+  - name: https://github.com/ansible-collections/hetzner.hcloud.git
+    type: git
+    version: 2f39d63cef2747cae2ecda49918041ebf596813f # 7.2.0
+
+  - name: https://github.com/vultr/ansible-collection-vultr.git
+    type: git
+    version: 7d6a4ecdfd93e43761cb51c8ed3cc93cbe1cf8a5 # v1.14.1
+
+  - name: https://github.com/ansible-collections/community.digitalocean.git
+    type: git
+    version: 08e61104a3ab41ce02aea1dfe7a7a5999d484270 # 1.27.0
