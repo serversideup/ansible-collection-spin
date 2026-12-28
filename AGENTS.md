@@ -565,19 +565,19 @@ The CI workflow runs:
 1. **Linting**: yamllint and ansible-lint
 2. **Molecule Tests**: Matrix testing across Ubuntu and Debian versions
 3. **Bundle**: Build the release bundle and install it offline
-4. **Release**: Attest and upload to the GitHub release, then publish to Ansible Galaxy, on tag
+4. **Release**: Attest and upload to a draft GitHub release, then publish to Ansible Galaxy, on tag
 
 Pin every GitHub Action to a full commit SHA with the version in a trailing comment.
 
 ### Cutting a Release
 
-The git tag is the single source of truth for the version. To release, draft a new
-release in the GitHub UI, create a tag like `v3.0.1` against `main`, and publish it.
-Pushing the tag from the CLI works the same way.
+The git tag is the single source of truth for the version. Releases are immutable, so push
+the tag first and publish the GitHub release only after CI has attached its files to the
+draft. The steps are in `CONTRIBUTING.md` under "Cutting a release".
 
 CI then parses the version from the tag, stamps it into `galaxy.yml`, and releases only
 after lint, molecule, swap-integration, and bundle all pass. The collection and bundle are
-attested and uploaded to the GitHub release first, then published to Ansible Galaxy. The `version`
+attested and uploaded to a draft GitHub release first, then published to Ansible Galaxy. The `version`
 field committed in `galaxy.yml` is a `0.0.0` placeholder and is never edited by hand.
 
 ### Running CI Locally
