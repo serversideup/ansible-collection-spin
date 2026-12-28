@@ -19,6 +19,7 @@ This collection is framework-agnostic and works with any application that can be
 ```
 ansible-collection-spin/
 ├── galaxy.yml                    # Collection metadata and dependencies
+├── requirements.yml              # Dependencies pinned to commit SHAs (used by CI and releases)
 ├── meta/
 │   └── runtime.yml               # Ansible version requirements
 ├── playbooks/                    # Playbooks that use the roles
@@ -534,22 +535,26 @@ skip_list:
 
 ```yaml
 dependencies:
-  ansible.posix: '*'           # POSIX modules (authorized_key, etc.)
-  community.general: '*'       # General utilities (ufw, etc.)
-  community.docker: '*'        # Docker modules
-  hetzner.hcloud: '*'          # Hetzner Cloud provider
-  vultr.cloud: '*'             # Vultr provider
-  community.digitalocean: '*'  # DigitalOcean provider
+  ansible.posix: '>=2.0.0,<3.0.0'           # POSIX modules (authorized_key, etc.)
+  community.general: '>=14.0.0,<15.0.0'     # General utilities (ufw, etc.)
+  community.docker: '>=5.0.0,<6.0.0'        # Docker modules
+  hetzner.hcloud: '>=7.0.0,<8.0.0'          # Hetzner Cloud provider
+  vultr.cloud: '>=1.0.0,<2.0.0'             # Vultr provider
+  community.digitalocean: '>=1.0.0,<2.0.0'  # DigitalOcean provider
 ```
+
+These ranges apply to people installing from Ansible Galaxy. CI, `dev.sh`, and the release
+bundle use the commit SHAs in `requirements.yml` instead. Never replace a SHA with a tag,
+branch, or Galaxy version. Follow "Updating pinned dependencies" in `CONTRIBUTING.md`.
 
 ### Installing Dependencies
 
 ```bash
-# Install collection dependencies
-ansible-galaxy collection install -r requirements.yml
-
-# For development/testing
+# Install Ansible and the test tools
 pip install -r requirements.txt
+
+# Install the pinned collections (--no-deps keeps Ansible Galaxy out of the install)
+ansible-galaxy collection install -r requirements.yml --no-deps
 ```
 
 ## CI/CD Integration
@@ -559,7 +564,10 @@ pip install -r requirements.txt
 The CI workflow runs:
 1. **Linting**: yamllint and ansible-lint
 2. **Molecule Tests**: Matrix testing across Ubuntu and Debian versions
-3. **Release**: Publish to Ansible Galaxy on tag
+3. **Bundle**: Build the release bundle and install it offline
+4. **Release**: Attest and upload to the GitHub release, then publish to Ansible Galaxy, on tag
+
+Pin every GitHub Action to a full commit SHA with the version in a trailing comment.
 
 ### Cutting a Release
 
@@ -567,8 +575,9 @@ The git tag is the single source of truth for the version. To release, draft a n
 release in the GitHub UI, create a tag like `v3.0.1` against `main`, and publish it.
 Pushing the tag from the CLI works the same way.
 
-CI then parses the version from the tag, stamps it into `galaxy.yml`, and publishes to
-Ansible Galaxy only after lint, molecule, and swap-integration all pass. The `version`
+CI then parses the version from the tag, stamps it into `galaxy.yml`, and releases only
+after lint, molecule, swap-integration, and bundle all pass. The collection and bundle are
+attested and uploaded to the GitHub release first, then published to Ansible Galaxy. The `version`
 field committed in `galaxy.yml` is a `0.0.0` placeholder and is never edited by hand.
 
 ### Running CI Locally

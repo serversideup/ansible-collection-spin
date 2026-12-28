@@ -1,4 +1,5 @@
-ansible
+# 2.22.0 is excluded because it lacks the fix for CVE-2026-130644.
+ansible-core>=2.21.7,!=2.22.0
 molecule
 molecule-plugins[docker]
 docker

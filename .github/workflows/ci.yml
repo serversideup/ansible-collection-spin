@@ -15,15 +15,18 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Check out the codebase.
-              uses: actions/checkout@v7
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: Set up Python 3.
-              uses: actions/setup-python@v6
+              uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
               with:
                   python-version: '3.14'
 
             - name: Install test dependencies.
               run: pip3 install yamllint ansible-lint
+
+            - name: Install pinned collections.
+              run: ansible-galaxy collection install -r requirements.yml --no-deps
 
             - name: Run YAML Lint.
               run: yamllint .
@@ -44,15 +47,18 @@ jobs:
 
         steps:
             - name: Check out the codebase.
-              uses: actions/checkout@v7
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: Set up Python 3.
-              uses: actions/setup-python@v6
+              uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
               with:
                   python-version: '3.14'
 
             - name: Install test dependencies.
               run: pip3 install -r requirements.txt
+
+            - name: Install pinned collections.
+              run: ansible-galaxy collection install -r requirements.yml --no-deps
 
             - name: Run Molecule tests.
               run: molecule test
@@ -66,21 +72,48 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Check out the codebase.
-              uses: actions/checkout@v7
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: Set up Python 3.
-              uses: actions/setup-python@v6
+              uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
               with:
                   python-version: '3.14'
 
             - name: Install test dependencies.
               run: pip3 install -r requirements.txt
 
+            - name: Install pinned collections.
+              run: ansible-galaxy collection install -r requirements.yml --no-deps
+
             - name: Run Molecule swap integration tests.
               run: molecule test -s swap-integration
               env:
                   PY_COLORS: '1'
                   ANSIBLE_FORCE_COLOR: '1'
+
+    bundle:
+        name: Bundle
+        runs-on: ubuntu-latest
+        steps:
+            - name: Check out the codebase.
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Set up Python 3.
+              uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+              with:
+                  python-version: '3.14'
+
+            - name: Install Ansible.
+              run: pip3 install "$(grep '^ansible-core' requirements.txt)"
+
+            - name: Build the bundle.
+              run: .github/scripts/build-bundle.sh "$RUNNER_TEMP/bundle"
+
+            - name: Verify the bundle installs without Ansible Galaxy.
+              run: |
+                  mkdir "$RUNNER_TEMP/extracted"
+                  tar -xzf "$RUNNER_TEMP"/bundle/*-bundle.tar.gz -C "$RUNNER_TEMP/extracted" --strip-components=1
+                  ansible-galaxy collection install "$RUNNER_TEMP"/extracted/*.tar.gz --offline -p "$RUNNER_TEMP/collections"
 
     version:
         name: Version
@@ -103,8 +136,13 @@ jobs:
 
     release:
         if: ${{ github.ref_type == 'tag' }}
-        needs: [version, lint, molecule, swap-integration]
+        needs: [version, lint, molecule, swap-integration, bundle]
+        permissions:
+            contents: write
+            id-token: write
+            attestations: write
         uses: ./.github/workflows/release.yml
         with:
             version: ${{ needs.version.outputs.version }}
-        secrets: inherit
+        secrets:
+            GALAXY_API_KEY: ${{ secrets.GALAXY_API_KEY }}

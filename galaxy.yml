@@ -15,15 +15,16 @@ tags:
   - docker
   - swarm
 dependencies:
-  ansible.posix: '*'
-  community.general: '*'
-  community.docker: '*'
-  hetzner.hcloud: '*'
-  vultr.cloud: '*'
-  community.digitalocean: '*'
+  ansible.posix: '>=2.0.0,<3.0.0'
+  community.general: '>=14.0.0,<15.0.0'
+  community.docker: '>=5.0.0,<6.0.0'
+  hetzner.hcloud: '>=7.0.0,<8.0.0'
+  vultr.cloud: '>=1.0.0,<2.0.0'
+  community.digitalocean: '>=1.0.0,<2.0.0'
 repository: https://github.com/serversideup/ansible-collection-spin
 documentation: https://serversideup.net/open-source/spin/docs/
 homepage: https://serversideup.net/open-source/spin/
 issues: https://github.com/serversideup/ansible-collection-spin/issues
 build_ignore:
   - 'dev.sh'
+  - '.ansible'
